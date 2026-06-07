@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Xcorpion</title>
+    <style>
+        :root { --bg: #121212; --secondary: #1e1e1e; --accent: #ffd700; --text: #ffffff; --grey: #a0a0a0; }
+        body { margin: 0; font-family: sans-serif; background-color: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        .screen { display: none; flex-direction: column; height: 100%; padding: 20px; box-sizing: border-box; }
+        .active { display: flex; }
+        h1 { color: var(--accent); text-align: center; margin-top: 50px; font-size: 2.5em; }
+        input { padding: 15px; margin: 10px 0; border-radius: 8px; border: 1px solid var(--grey); background: var(--secondary); color: white; font-size: 16px; }
+        button { padding: 15px; background: var(--accent); border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: black; font-size: 16px; margin-top: 10px; }
+        #chat { flex: 1; overflow-y: auto; margin-top: 10px; border-top: 1px solid var(--secondary); padding: 10px 0; }
+        .msg { margin: 8px 0; padding: 10px; background: var(--secondary); border-radius: 8px; }
+        .input-area { display: flex; padding-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Pantalla Login -->
+    <div id="login-screen" class="screen active">
+        <h1>XCORPION</h1>
+        <input type="text" id="username" placeholder="Tu nombre" maxlength="15">
+        <input id="code" type="text" placeholder="Código (ej. J2k4)" maxlength="4">
+        <button onclick="guardarIdentidad()">ENTRAR</button>
+    </div>
+
+    <!-- 2. Pantalla Sala -->
+    <div id="room-screen" class="screen">
+        <h2 style="color: var(--accent); text-align: center;">Salas Disponibles</h2>
+        <button onclick="entrarAlChat()">GRUPO ANÓNIMO</button>
+    </div>
+
+    <!-- 3. Pantalla Chat -->
+    <div id="chat-screen" class="screen">
+        <h3 style="color: var(--accent); margin: 5px 0;">Grupo Anónimo</h3>
+        <div id="chat"></div>
+        <div class="input-area">
+            <input type="text" id="input" style="flex:1;" placeholder="Escribe...">
+            <button onclick="enviarMensaje()">➤</button>
+        </div>
+    </div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io(); // Esto conecta con tu server.js
+    let userData = {};
+
+function guardarIdentidad() {
+    const name = document.getElementById('username').value;
+    const code = document.getElementById('code').value;
+
+    // Esta línea verifica:
+    // 1. Que tenga exactamente 4 caracteres.
+    // 2. Que contenga al menos una letra y un número (combinado).
+    const regex = /^(?=.*[a-zA-Z])(?=.*[0-9])[a-zA-Z0-9]{4}$/;
+
+    if (name && regex.test(code)) {
+        userData = { name, code };
+        document.getElementById('login-screen').classList.remove('active');
+        document.getElementById('chat-screen').classList.add('active');
+    } else {
+        alert("El código debe tener 4 caracteres alfanuméricos (letras y números, ej: J2k4).");
+    }
+}
+    function entrarAlChat() {
+        document.getElementById('room-screen').classList.remove('active');
+        document.getElementById('chat-screen').classList.add('active');
+    }
+
+    // --- AQUÍ ESTÁ LA MAGIA DE LA INTERACCIÓN ---
+    function enviarMensaje() {
+        const input = document.getElementById('input');
+        if(!input.value) return;
+
+        // En lugar de pintarlo aquí, lo enviamos al servidor
+        socket.emit('mensaje-enviado', { user: userData.name, msg: input.value });
+        input.value = '';
+    }
+
+    // Escuchamos cuando el servidor nos devuelve un mensaje
+    socket.on('mensaje-recibido', (data) => {
+        const chat = document.getElementById('chat');
+        chat.innerHTML += `<div class="msg"><b>${data.user}:</b> ${data.msg}</div>`;
+        chat.scrollTop = chat.scrollHeight;
+    });
+</script>
+
+</body>
+</html>
